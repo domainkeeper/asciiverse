@@ -1,34 +1,48 @@
-# ASCIIverse
+# ASCII Christmas Wonderland 🎄
 
-A mini 3D ASCII animation studio for your terminal, written in pure Python.
+A real-time 3D Christmas diorama rendered purely with terminal characters: a rotating, perspective-projected
+tree with a Z-buffer, directional lighting, twinkling lights, shaded baubles, spiral garlands, a faceted star,
+a perspective snow field with soft shadows, 3D snowfall, magic dust, fireflies, a moon and distant pines.
+Pure Python standard library - no dependencies.
 
-## Run it (Windows)
-
-1. Install Python 3 if you don't already have it: https://www.python.org/downloads/
-2. Open PowerShell or Windows Terminal in this folder.
-3. Run:
+## Run
 
 ```powershell
-python asciiverse.py
+python main.py
 ```
 
-If `python` is not recognized, try `py asciiverse.py`.
+Needs Python 3.8+ (3.11+ recommended). Best in **Windows Terminal** (24-bit colour); PowerShell/CMD on
+Windows 10+ also work (VT mode is enabled automatically). macOS/Linux terminals work too.
+Use a font with block/box glyphs (Cascadia Mono, Consolas, DejaVu Sans Mono) and a window of at least 56x20
+(100x32 or bigger looks best).
 
-## Controls
+Options: `--low` (low-performance mode) · `--fps N` · `--color truecolor|256|16` · `--seconds N` (auto-quit)
 
-- `1` — Spinning 3D donut
-- `2` — Rotating wireframe cube
-- `3` — Shaded 3D sphere
-- `4` — Hyperspace tunnel
-- `5` — Particle galaxy
-- `Q` or `Esc` — Quit
+## Controls (no Enter needed)
 
-## Tips
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `1` | Normal view (clears modes) | `7` | Toggle camera orbit |
+| `2` / `3` | Faster / slower rotation | `SPACE` | Pause / resume |
+| `4` | Snowstorm | `R` | Reset camera + animation |
+| `5` | Magical sparkle mode | `H` | Show / hide help |
+| `6` | Lights-only festive mode | `L` | Low-performance mode |
+| `Q` | Quit (cursor + screen restored) | | |
 
-- Use Windows Terminal or a recent PowerShell for the best ANSI color support.
-- Make the terminal window larger for a bigger animation.
-- No third-party packages are required.
+## Architecture
 
-## How it works
+```
+main.py            entry point, frame loop, resize + adaptive quality
+scene.py           owns objects/effects, input state, update + render order
+config.py          every tunable constant and the palette
+engine/            transforms (rotation matrices), projection (camera/perspective), zbuffer (frame buffer),
+                   lighting (directional light, LUTs), renderer (point rasteriser + diff ANSI output), terminal
+objects/           christmas_tree, ornaments (lights + baubles), star, presents, ground, background
+effects/           snowfall, particles (dust/fireflies/flashes), glow, twinkling
+```
 
-The program creates 3D points, rotates them with trigonometry, projects them onto a 2D character grid, and uses a depth buffer so nearer points cover farther points.
+How it works: objects are oriented point clouds; each point is rotated (Y-matrix), perspective-projected, lit by
+`max(0, n·L)`, depth-tested in a Z-buffer and mapped to a character + colour via brightness LUTs. Baubles are
+shaded analytically per cell (diffuse + specular), the ground is ray-intersected per screen cell.
+Output is double-buffered: only changed cells are written, using absolute cursor positioning in one write.
+If frames run long the engine automatically lowers quality; `L` forces low-performance mode.
